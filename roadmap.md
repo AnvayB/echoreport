@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Add a Settings CSV export for all current and historical tasks, retaining original fields and analytics data without weekly report drafts.
+- [x] Verify tasks-only CSV pagination (13 tests pass) and signed-in desktop/mobile download: 545 tasks, all original fields matched, no export errors.
+
 - [x] Soften dark-mode text, outlines, buttons, and status accents while keeping light mode unchanged.
 - [x] Verify dimmed dark mode on signed-in desktop/mobile task views; text contrast exceeds 4.5:1, control contrast exceeds 3:1, and 12 relevant tests pass.
 

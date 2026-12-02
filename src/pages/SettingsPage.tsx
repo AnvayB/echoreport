@@ -13,13 +13,15 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
-  ArrowLeft, Save, LayoutTemplate, Check, Plus, Trash2, Star, StarOff, Loader2,
+  ArrowLeft, Save, LayoutTemplate, Check, Plus, Trash2, Star, StarOff, Loader2, Download,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { TEMPLATE_PRESETS, type TemplatePreset } from "@/lib/templatePresets";
 
 import ThemeToggle from "@/components/ThemeToggle";
+import { fetchAllTasks, tasksToCsv, downloadTaskCsv } from "@/lib/taskExport";
+import { format } from "date-fns";
 
 interface ReportTemplate {
   id: string;
@@ -37,6 +39,34 @@ const SettingsPage = () => {
   const [saving, setSaving] = useState(false);
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [selectedPreview, setSelectedPreview] = useState<TemplatePreset | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [taskExport, setTaskExport] = useState<{ blob: Blob; filename: string; count: number; userId: string } | null>(null);
+
+  const handleTaskExport = async () => {
+    if (!user || exporting) return;
+    if (taskExport?.userId === user.id) {
+      try {
+        await downloadTaskCsv(taskExport.blob, taskExport.filename);
+      } catch {
+        toast.error("Could not download your CSV. Please try again.");
+      }
+      return;
+    }
+    setExporting(true);
+    try {
+      const tasks = await fetchAllTasks(user.id);
+      setTaskExport({
+        blob: new Blob([tasksToCsv(tasks)], { type: "text/csv;charset=utf-8" }),
+        filename: `echoreport_tasks_${format(new Date(), "yyyy-MM-dd")}.csv`,
+        count: tasks.length,
+        userId: user.id,
+      });
+    } catch {
+      toast.error("Could not export your tasks. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const active = templates.find((t) => t.id === activeId) ?? null;
 
@@ -320,6 +350,16 @@ const SettingsPage = () => {
           )}
         </CardContent>
       </Card>
+      <section className="mt-8 border-t border-panel-border pt-6">
+        <h2 className="text-lg font-semibold">Task data</h2>
+        <Button className="mt-3" onClick={handleTaskExport} disabled={!user || exporting}>
+          {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+          {exporting ? "Preparing CSV…" : taskExport?.userId === user?.id && taskExport ? "Download tasks CSV" : "Export all tasks (CSV)"}
+        </Button>
+        {taskExport?.userId === user?.id && taskExport && (
+          <p className="mt-2 text-sm text-muted-foreground" role="status">{taskExport.count.toLocaleString()} tasks ready</p>
+        )}
+      </section>
     </div>
   );
 };
